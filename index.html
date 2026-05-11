@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Allowance Pro-Ration Calculator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f3ef;
+      --surface: #ffffff;
+      --border: #e0dbd2;
+      --border-strong: #c8c2b8;
+      --text-primary: #1a1814;
+      --text-secondary: #6b6560;
+      --text-hint: #9e9890;
+      --accent: #2d6a4f;
+      --accent-text: #1b4332;
+      --danger: #c0392b;
+      --danger-light: #fdf0ef;
+      --prefix-bg: #f0ece6;
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 16px;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 2rem 1rem 4rem;
+      line-height: 1.6;
+    }
+
+    .page-wrap { max-width: 560px; margin: 0 auto; }
+
+    header {
+      margin-bottom: 2rem;
+      padding-bottom: 1.5rem;
+      border-bottom: 1px solid var(--border);
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.25rem;
+    }
+
+    header p { font-size: 0.875rem; color: var(--text-secondary); }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 1.5rem;
+      margin-bottom: 1rem;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    .card-title {
+      font-size: 0.7rem;
+      font-weight: 600;
+      color: var(--text-hint);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 1.25rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .card-title svg {
+      width: 14px; height: 14px;
+      stroke: var(--text-hint); fill: none;
+      stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+      flex-shrink: 0;
+    }
+
+    .field-grid { display: grid; gap: 12px; }
+    .col-2 { grid-template-columns: 1fr 1fr; }
+    .col-1 { grid-template-columns: 1fr; }
+
+    .field { display: flex; flex-direction: column; gap: 5px; }
+
+    .field label {
+      font-size: 0.75rem;
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+
+    .field input[type="date"],
+    .field input[type="number"] {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      background: var(--bg);
+      outline: none;
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .field input[type="date"]:focus,
+    .field input[type="number"]:focus {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(45,106,79,0.12);
+    }
+
+    .currency-wrap {
+      display: flex;
+      align-items: stretch;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      overflow: hidden;
+      height: 40px;
+      background: var(--bg);
+      transition: border-color 0.15s, box-shadow 0.15s;
+    }
+
+    .currency-wrap:focus-within {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(45,106,79,0.12);
+    }
+
+    .currency-prefix {
+      padding: 0 12px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text-secondary);
+      background: var(--prefix-bg);
+      border-right: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      user-select: none;
+      flex-shrink: 0;
+    }
+
+    .currency-wrap input {
+      border: none;
+      outline: none;
+      background: transparent;
+      padding: 0 12px;
+      font-size: 0.9rem;
+      font-family: inherit;
+      color: var(--text-primary);
+      width: 100%;
+    }
+
+    .error-msg {
+      font-size: 0.8rem;
+      color: var(--danger);
+      margin-top: 10px;
+      display: none;
+      padding: 8px 12px;
+      background: var(--danger-light);
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(192,57,43,0.15);
+    }
+
+    .result-card {
+      background: var(--accent);
+      border-radius: var(--radius-lg);
+      padding: 1.75rem 1.5rem;
+      text-align: center;
+      margin-bottom: 1rem;
+      display: none;
+    }
+
+    .result-label {
+      font-size: 0.7rem;
+      color: rgba(255,255,255,0.65);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 0.5rem;
+      font-weight: 600;
+    }
+
+    .result-amount {
+      font-size: 2.5rem;
+      font-weight: 300;
+      color: #fff;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.4rem;
+    }
+
+    .result-period { font-size: 0.8rem; color: rgba(255,255,255,0.6); }
+
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin-bottom: 1.25rem;
+    }
+
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 0.875rem 0.75rem;
+      text-align: center;
+    }
+
+    .metric-label { font-size: 0.68rem; color: var(--text-hint); margin-bottom: 4px; }
+    .metric-value { font-size: 1.2rem; font-weight: 600; color: var(--text-primary); }
+    .metric-sub { font-size: 0.65rem; color: var(--text-hint); margin-top: 2px; }
+
+    .divider { border: none; border-top: 1px solid var(--border); margin: 1rem 0; }
+
+    .breakdown-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 7px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 0.82rem;
+    }
+
+    .breakdown-row:last-child { border-bottom: none; }
+    .bk-key { color: var(--text-secondary); }
+    .bk-val { font-weight: 600; color: var(--text-primary); }
+
+    .breakdown-total {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px 0 4px;
+      border-top: 1px solid var(--border-strong);
+      margin-top: 4px;
+      font-size: 0.875rem;
+    }
+
+    .breakdown-total .bk-key { font-weight: 600; color: var(--text-primary); }
+    .breakdown-total .bk-val { font-weight: 700; color: var(--accent-text); font-size: 0.95rem; }
+
+    .global-error {
+      font-size: 0.8rem;
+      color: var(--danger);
+      text-align: center;
+      display: none;
+      padding: 10px 14px;
+      background: var(--danger-light);
+      border-radius: var(--radius-sm);
+      border: 1px solid rgba(192,57,43,0.15);
+      margin-bottom: 1rem;
+    }
+
+    footer {
+      margin-top: 2.5rem;
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--text-hint);
+      line-height: 1.9;
+    }
+
+    @media (max-width: 480px) {
+      .col-2 { grid-template-columns: 1fr; }
+      .metrics-row { grid-template-columns: 1fr 1fr; }
+      .metrics-row .metric:last-child { grid-column: span 2; }
+      header h1 { font-size: 1.25rem; }
+      .result-amount { font-size: 2rem; }
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+
+    <header>
+      <h1>Allowance pro-ration calculator</h1>
+      <p>Calculate the pro-rated allowance for any partial period within a full allowance cycle.</p>
+    </header>
+
+    <div class="card">
+      <p class="card-title">
+        <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+        Full allowance period
+      </p>
+
+      <div class="field-grid col-2" style="margin-bottom:12px;">
+        <div class="field">
+          <label for="full-start">Start date</label>
+          <input type="date" id="full-start" value="2025-05-16" />
+        </div>
+        <div class="field">
+          <label for="full-end">End date</label>
+          <input type="date" id="full-end" value="2025-06-15" />
+        </div>
+      </div>
+
+      <div class="field-grid col-1">
+        <div class="field">
+          <label for="full-amount">Full allowance amount</label>
+          <div class="currency-wrap">
+            <span class="currency-prefix">$</span>
+            <input type="number" id="full-amount" value="10000" min="0" step="0.01" placeholder="0.00" />
+          </div>
+        </div>
+      </div>
+
+      <div class="error-msg" id="full-error"></div>
+    </div>
+
+    <div class="card">
+      <p class="card-title">
+        <svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+        Pro-ration period
+      </p>
+
+      <div class="field-grid col-2">
+        <div class="field">
+          <label for="pro-start">Start date</label>
+          <input type="date" id="pro-start" value="2025-05-16" />
+        </div>
+        <div class="field">
+          <label for="pro-end">End date</label>
+          <input type="date" id="pro-end" value="2025-05-31" />
+        </div>
+      </div>
+
+      <div class="error-msg" id="pro-error"></div>
+    </div>
+
+    <div class="global-error" id="global-error"></div>
+
+    <div class="result-card" id="result-card">
+      <p class="result-label">Pro-rated allowance</p>
+      <p class="result-amount" id="res-amount">&#8212;</p>
+      <p class="result-period" id="res-period"></p>
+    </div>
+
+    <div class="card" id="breakdown-card" style="display:none;">
+      <div class="metrics-row">
+        <div class="metric">
+          <p class="metric-label">Full period days</p>
+          <p class="metric-value" id="res-full-days">&#8212;</p>
+          <p class="metric-sub" id="res-full-range"></p>
+        </div>
+        <div class="metric">
+          <p class="metric-label">Pro-ration days</p>
+          <p class="metric-value" id="res-pro-days">&#8212;</p>
+          <p class="metric-sub" id="res-pro-range"></p>
+        </div>
+        <div class="metric">
+          <p class="metric-label">Daily rate</p>
+          <p class="metric-value" id="res-daily">&#8212;</p>
+          <p class="metric-sub">per day</p>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div class="breakdown-row">
+        <span class="bk-key">Full allowance</span>
+        <span class="bk-val" id="b-full"></span>
+      </div>
+      <div class="breakdown-row">
+        <span class="bk-key">Full period days (inclusive)</span>
+        <span class="bk-val" id="b-full-days"></span>
+      </div>
+      <div class="breakdown-row">
+        <span class="bk-key">Daily rate</span>
+        <span class="bk-val" id="b-daily"></span>
+      </div>
+      <div class="breakdown-row">
+        <span class="bk-key">Pro-ration days (inclusive)</span>
+        <span class="bk-val" id="b-pro-days"></span>
+      </div>
+      <div class="breakdown-total">
+        <span class="bk-key">Pro-rated allowance</span>
+        <span class="bk-val" id="b-result"></span>
+      </div>
+    </div>
+
+    <footer>
+      Formula: (Full allowance &divide; Full period days) &times; Pro-ration days &nbsp;&middot;&nbsp; All dates inclusive<br>
+      Works fully offline &mdash; no internet connection required
+    </footer>
+
+  </div>
+
+  <script>
+    function parseDate(str) {
+      var p = str.split('-');
+      return new Date(+p[0], +p[1] - 1, +p[2]);
+    }
+
+    function daysBetween(a, b) {
+      return Math.round((b - a) / 86400000) + 1;
+    }
+
+    function fmtDate(d) {
+      var m = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      return d.getDate() + ' ' + m[d.getMonth()] + ' ' + d.getFullYear();
+    }
+
+    function fmtMoney(n) {
+      var r = (Math.round(n * 100) / 100).toFixed(2).split('.');
+      r[0] = r[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+      return '$' + r.join('.');
+    }
+
+    function setText(id, txt) { document.getElementById(id).textContent = txt; }
+    function showEl(id) { document.getElementById(id).style.display = 'block'; }
+    function hideEl(id) { document.getElementById(id).style.display = 'none'; }
+
+    function calculate() {
+      var fsVal  = document.getElementById('full-start').value;
+      var feVal  = document.getElementById('full-end').value;
+      var amtVal = document.getElementById('full-amount').value;
+      var psVal  = document.getElementById('pro-start').value;
+      var peVal  = document.getElementById('pro-end').value;
+
+      hideEl('full-error');
+      hideEl('pro-error');
+      hideEl('global-error');
+      hideEl('result-card');
+      hideEl('breakdown-card');
+
+      if (!fsVal || !feVal || !amtVal || !psVal || !peVal) return;
+
+      var fs  = parseDate(fsVal);
+      var fe  = parseDate(feVal);
+      var amt = parseFloat(amtVal);
+      var ps  = parseDate(psVal);
+      var pe  = parseDate(peVal);
+
+      if (fe < fs) {
+        setText('full-error', 'Full period end date must be after start date.');
+        showEl('full-error'); return;
+      }
+      if (pe < ps) {
+        setText('pro-error', 'Pro-ration end date must be after start date.');
+        showEl('pro-error'); return;
+      }
+      if (ps < fs || pe > fe) {
+        setText('global-error', 'Pro-ration period must fall within the full allowance period.');
+        showEl('global-error'); return;
+      }
+      if (isNaN(amt) || amt <= 0) {
+        setText('full-error', 'Please enter a positive allowance amount.');
+        showEl('full-error'); return;
+      }
+
+      var fullDays  = daysBetween(fs, fe);
+      var proDays   = daysBetween(ps, pe);
+      var dailyRate = amt / fullDays;
+      var proAmount = dailyRate * proDays;
+
+      setText('res-amount',    fmtMoney(proAmount));
+      setText('res-period',    fmtDate(ps) + ' \u2013 ' + fmtDate(pe));
+      setText('res-full-days', fullDays);
+      setText('res-full-range', fmtDate(fs) + ' \u2013 ' + fmtDate(fe));
+      setText('res-pro-days',  proDays);
+      setText('res-pro-range', fmtDate(ps) + ' \u2013 ' + fmtDate(pe));
+      setText('res-daily',     fmtMoney(dailyRate));
+      setText('b-full',        fmtMoney(amt));
+      setText('b-full-days',   fullDays + ' days');
+      setText('b-daily',       fmtMoney(dailyRate) + ' / day');
+      setText('b-pro-days',    proDays + ' days');
+      setText('b-result',      fmtMoney(proAmount));
+
+      showEl('result-card');
+      showEl('breakdown-card');
+    }
+
+    var ids = ['full-start','full-end','full-amount','pro-start','pro-end'];
+    for (var i = 0; i < ids.length; i++) {
+      (function(id) {
+        var el = document.getElementById(id);
+        el.addEventListener('change', calculate);
+        el.addEventListener('input', calculate);
+      })(ids[i]);
+    }
+
+    calculate();
+  </script>
+</body>
+</html>
